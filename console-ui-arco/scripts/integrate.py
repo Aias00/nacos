@@ -51,8 +51,10 @@ def integrate(server_jar, ui_dist, output, context_path='/control', name='服务
     if favicon is not None:
         extra['BOOT-INF/classes/static/branding/favicon.svg'] = Path(favicon).read_bytes()
         html = assets['static/next/index.html'].decode('utf-8')
+        favicon_version = hashlib.sha256(extra['BOOT-INF/classes/static/branding/favicon.svg']).hexdigest()[:12]
         assets['static/next/index.html'] = html.replace('</head>',
-            '<link rel="icon" type="image/svg+xml" href="../branding/favicon.svg" /></head>').encode('utf-8')
+            '<link rel="icon" type="image/svg+xml" href="../branding/favicon.svg?v='
+            + favicon_version + '" /></head>').encode('utf-8')
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(server_jar) as source:
         candidates = [n for n in source.namelist() if n.startswith('BOOT-INF/lib/nacos-console-') and n.endswith('.jar')]
