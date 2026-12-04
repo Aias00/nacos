@@ -22,3 +22,10 @@ See the License for the specific language governing permissions and limitations.
 JAR 内部继续保留 `static/next/` 资源目录，避免大范围打包迁移。
 对外仅为页面资源增加根路径映射，不对 API 使用全路径回退；不存在的 API 继续返回错误。
 Legacy、完整状态查询和声明下载的屏蔽策略保持生效，根路径声明文件也受保护。
+
+## 配置内容格式化
+
+编辑配置时，点击内容编辑区右上方“格式化”，或按 `Alt/Option + Shift + F`。
+支持 YAML、JSON、HTML；其他格式的按钮会禁用。格式化不会自动发布，可以使用
+`Ctrl/Cmd + Z` 撤销，确认内容后仍需点击“发布配置”。YAML 格式化保留注释、锚点和多行内容，
+语法错误时提示并保留原文。首次 YAML 格式化按需加载组件，期间发生的新编辑不会被覆盖。

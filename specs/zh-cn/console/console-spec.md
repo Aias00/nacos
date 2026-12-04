@@ -135,6 +135,9 @@ Console 的 context 根路径 `/` 和 `/index.html` 直接返回带品牌配置�
 `/next/index.html` 跳转到 context 根路径，浏览器保留 hash 页面位置。根路径 `/assets/**`、`/js/**`、`/css/**`、`/img/**`、固定 SVG 资源和
 `/runtime-config.js` 映射内部 Next/Arco 资源，不改变 API 路径。声明文件下载屏蔽同样覆盖
 根路径下 NOTICE、LICENSE 和 THIRD_PARTY_NOTICES.md。
+Arco 配置编辑器为 YAML、JSON、HTML 提供格式化按钮和 Alt/Option+Shift+F 快捷键。
+格式化仅修改当前草稿、支持撤销且不自动发布；YAML 保留注释和标量内容，语法错误时保留原草稿。
+异步格式化不得覆盖后续编辑或已切换的模型/语言；只读视图和不支持的格式不提供可用格式化操作。
 Arco 遇到 HTTP 401、响应业务码 401 或明确的 token 无效/过期响应时，清除匹配当前凭据的会话，
 返回登录页并持续提示“登录信息已失效，请重新登录”；普通权限不足不得注销用户。
 旧请求失败不得清除重新登录后的新凭据；未预期的页面渲染异常必须提供刷新和重新登录入口，避免白屏。

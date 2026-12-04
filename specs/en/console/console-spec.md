@@ -165,6 +165,11 @@ The Console context root `/` and `/index.html` serve branded HTML directly. The 
 `/next/index.html` redirect to the context root, retaining browser hash routes. Root `/assets/**`, `/js/**`, `/css/**`, `/img/**`, fixed SVG resources and
 `/runtime-config.js` serve the internally packaged Next/Arco resources without changing API paths.
 Notice download restrictions also cover root-level NOTICE, LICENSE and THIRD_PARTY_NOTICES.md.
+Arco editable configuration content exposes a format action and Alt/Option+Shift+F for YAML, JSON and HTML.
+Formatting affects only the current draft, remains undoable and does not publish. YAML formatting preserves
+comments and scalar content; syntax errors retain the original draft. Asynchronous formatting must not
+overwrite subsequent edits or a different model/language. Read-only views and unsupported formats have no
+active format action.
 Arco clears only the matching session on HTTP 401, business code 401, or explicit invalid/expired token errors.
 It returns to login with a persistent session-expired notice. Permission denials preserve the session,
 and delayed failures must not clear newer credentials. Unexpected render errors offer reload and sign-in recovery.
