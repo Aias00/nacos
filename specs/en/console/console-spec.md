@@ -161,6 +161,9 @@ Console/Auth APIs, without adding a server UI default or changing client protoco
 Its runtime configuration specifies the product name and same-origin API prefix.
 Demo mode must be explicitly labeled and operate only on browser-local sample data;
 failed live authentication must not enable demo mode. Namespace selection uses IDs.
+Arco clears only the matching session on HTTP 401, business code 401, or explicit invalid/expired token errors.
+It returns to login with a persistent session-expired notice. Permission denials preserve the session,
+and delayed failures must not clear newer credentials. Unexpected render errors offer reload and sign-in recovery.
 Explicit preview links must preserve saved live sessions; leaving preview removes
 the preview marker and restores the saved session.
 Arco instance enable/disable actions must confirm that a subsequent query of the

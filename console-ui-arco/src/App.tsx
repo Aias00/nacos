@@ -24,6 +24,7 @@ import { readSession, readStorage, runtime, sessionEvent, storageKey, writeSessi
 import { useResource } from './useResource';
 import type { Namespace, Session } from './types';
 import Login from './Login';
+import ConsoleBoundary from './ConsoleBoundary';
 
 const Overview = lazy(() => import('./pages/Overview'));
 const Configs = lazy(() => import('./pages/Configs'));
@@ -168,6 +169,6 @@ export default function App() {
     window.addEventListener('storage', syncStorage);
     return () => { window.removeEventListener(eventName, sync); window.removeEventListener('storage', syncStorage); };
   }, []);
-  return <HashRouter>{session ? <Shell key={session.mode + session.username} session={session} />
+  return <HashRouter>{session ? <ConsoleBoundary key={session.mode + session.username}><Shell session={session} /></ConsoleBoundary>
     : <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>}</HashRouter>;
 }

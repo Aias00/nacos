@@ -159,6 +159,48 @@ describe('Nacos console HTTP contract', () => {
     expect(readSession()).toBeNull();
     expect(dispatch).toHaveBeenCalledOnce();
   });
+  it('expires an HTTP 200 session with code 401 and a generic message', async () => {
+    live(); respond({ code: 401, message: 'Unauthorized' });
+    await expect(api.namespaces()).rejects.toThrow('Unauthorized');
+    expect(readSession()).toBeNull();
+    expect(storage.get(storageKey('session.notice'))).toBe('expired');
+  });
+  it('clears an HTTP 401 session even with a null JSON body', async () => {
+    live(); respond(null, 401);
+    await expect(api.namespaces()).rejects.toThrow('接口返回格式异常');
+    expect(readSession()).toBeNull();
+  });
+  it('recognizes plain text token failures from a proxy', async () => {
+    live();
+    vi.mocked(fetch).mockResolvedValue(new Response('token expired!', { status: 403 }));
+    await expect(api.namespaces()).rejects.toThrow('403');
+    expect(readSession()).toBeNull();
+  });
+  it('checks the auth message even when data contains a generic error', async () => {
+    live(); respond({ code: 403, message: 'token invalid!', data: 'access denied' }, 403);
+    await expect(api.namespaces()).rejects.toThrow('access denied');
+    expect(readSession()).toBeNull();
+  });
+  it('does not expire a new login when an old in-flight request fails', async () => {
+    live();
+    let finish!: (response: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const pending = expect(api.namespaces()).rejects.toThrow('token expired!');
+    writeSession({ mode: 'live', accessToken: 'new-token', username: 'operator', globalAdmin: false });
+    dispatch.mockClear();
+    finish(new Response(JSON.stringify({ code: 403, message: 'token expired!' }), { status: 403 }));
+    await pending;
+    expect(readSession()?.accessToken).toBe('new-token');
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+  it('notifies only once for concurrent expired requests and clears the notice on login', async () => {
+    live(); respond({ code: 403, message: 'token expired!' }, 403);
+    await Promise.allSettled([api.namespaces(), api.cluster()]);
+    expect(dispatch).toHaveBeenCalledOnce();
+    expect(storage.get(storageKey('session.notice'))).toBe('expired');
+    writeSession({ mode: 'live', accessToken: 'new-token', username: 'operator', globalAdmin: false });
+    expect(storage.has(storageKey('session.notice'))).toBe(false);
+  });
   it('rejects business failures inside HTTP 200 responses', async () => {
     respond({ code: 400, message: 'configuration content is blank' });
     await expect(request('v3/console/cs/config')).rejects.toThrow('configuration content is blank');

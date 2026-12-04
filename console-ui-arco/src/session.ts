@@ -73,7 +73,7 @@ export function readSession(): Session | null {
   } catch { return null; }
 }
 
-export function writeSession(session: Session | null) {
+export function writeSession(session: Session | null, reason?: 'expired') {
   if (!session && directPreview()) {
     const url = new URL(window.location.href);
     url.searchParams.delete('preview');
@@ -81,6 +81,16 @@ export function writeSession(session: Session | null) {
     window.dispatchEvent(new Event(sessionEvent()));
     return;
   }
+  writeStorage('session.notice', reason || null);
   writeStorage('session.v1', session ? JSON.stringify(session) : null);
   window.dispatchEvent(new Event(sessionEvent()));
+}
+
+// A delayed failure from an old request must not log out a newly signed-in user.
+export function expireSession(session: Session | null) {
+  const current = readSession();
+  if (session?.mode === 'live' && current?.mode === 'live'
+    && current.accessToken === session.accessToken && current.username === session.username) {
+    writeSession(null, 'expired');
+  }
 }

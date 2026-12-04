@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { readSession, runtime, writeSession } from './session';
+import { expireSession, readSession, runtime } from './session';
 import type { ClusterNode, Config, ConfigTarget, History, Namespace, Page, Params,
   Service, ServiceDetail, Session, Instance, Subscriber } from './types';
 
@@ -77,16 +77,18 @@ export async function request<T>(path: string, params: Params = {}, method = 'GE
     clearTimeout(timeout);
     signal?.removeEventListener('abort', cancel);
   }
+  if (response.status === 401) expireSession(session);
   if (blob) return blob as T;
   let body: { code?: number; message?: string; data?: unknown };
   try { body = JSON.parse(text); }
   catch {
-    if (session && response.status === 401) writeSession(null);
+    if (isExpired(response.status, text)) expireSession(session);
     throw new ApiError(response.ok ? '接口返回格式异常' : `请求失败（HTTP ${response.status}）`, response.status);
   }
+  if (!body || typeof body !== 'object') throw new ApiError('接口返回格式异常', response.status);
   if (!response.ok || (body.code !== undefined && body.code !== 0)) {
     const message = typeof body.data === 'string' && body.data ? body.data : body.message || `请求失败（HTTP ${response.status}）`;
-    if (session && isExpired(response.status, message)) writeSession(null);
+    if (isExpired(response.status, `${body.message || ''} ${message}`) || body.code === 401) expireSession(session);
     throw new ApiError(message, response.status);
   }
   if (options.blob) return new Blob([text], { type: response.headers.get('Content-Type') || 'application/octet-stream' }) as T;

@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { Alert, Button, Card, Divider, Form, Input, Space, Typography } from '@arco-design/web-react';
 import { IconApps, IconLock, IconUser } from '@arco-design/web-react/icon';
 import { api } from './api';
-import { runtime, writeSession } from './session';
+import { readStorage, runtime, writeSession } from './session';
 import { showError } from './utils';
 
 export default function Login() {
@@ -37,6 +37,8 @@ export default function Login() {
     <Card className="login-card" bordered={false}>
       <Typography.Title heading={4}>欢迎登录</Typography.Title>
       <Typography.Paragraph type="secondary">统一管理应用配置与服务注册发现</Typography.Paragraph>
+      {readStorage('session.notice') === 'expired' && <Alert type="warning" showIcon
+        content="登录信息已失效，请重新登录" style={{ marginBottom: 20 }} />}
       <Form layout="vertical" onSubmit={login} size="large" autoComplete="on">
         <Form.Item field="username" label="用户名" rules={[{ required: true, message: '请输入用户名' }]}>
           <Input prefix={<IconUser />} placeholder="请输入用户名" autoComplete="username" />
