@@ -66,19 +66,19 @@ class ConsoleRedirectControllerTest {
     }
     
     @Test
-    void testIndexRedirectsToNextByDefault() throws Exception {
+    void testIndexServesNextByDefault() throws Exception {
         mockedEnvUtil.when(() -> EnvUtil.getProperty("nacos.console.ui.default", "next"))
             .thenReturn("next");
-        mockMvc.perform(get("/")).andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/next/"));
+        mockMvc.perform(get("/")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"root\"")));
     }
     
     @Test
     void testIndexFallsBackToNextWhenLegacyResourcesAreAbsent() throws Exception {
         mockedEnvUtil.when(() -> EnvUtil.getProperty("nacos.console.ui.default", "next"))
             .thenReturn("legacy");
-        mockMvc.perform(get("/")).andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/next/"));
+        mockMvc.perform(get("/")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"root\"")));
     }
     
     @Test
@@ -87,14 +87,26 @@ class ConsoleRedirectControllerTest {
             .thenReturn("legacy");
         mockedEnvUtil.when(() -> EnvUtil.getProperty("nacos.console.ui.legacy.enabled",
             Boolean.class, true)).thenReturn(false);
-        mockMvc.perform(get("/")).andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/next/"));
+        mockMvc.perform(get("/")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"root\"")));
     }
     
     @Test
-    void testNextForwardsToIndexHtml() throws Exception {
-        mockMvc.perform(get("/next/")).andExpect(status().isOk())
-            .andExpect(forwardedUrl("/next/index.html"));
+    void testNextRedirectsToContextRoot() throws Exception {
+        for (String path : new String[] {"/next/", "/next/index.html"}) {
+            mockMvc.perform(get(path)).andExpect(status().isFound())
+                .andExpect(redirectedUrl("/"));
+        }
+    }
+    
+    @Test
+    void testRootIndexWithContextPathAndNoStore() throws Exception {
+        for (String suffix : new String[] {"/", "/index.html"}) {
+            mockMvc.perform(get("/custom" + suffix).contextPath("/custom"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().string(containsString("id=\"root\"")));
+        }
     }
     
     @Test
@@ -108,7 +120,8 @@ class ConsoleRedirectControllerTest {
         for (String ui : new String[] {"next", "console-ui"}) {
             String original = new ClassPathResource("static/" + ui + "/index.html")
                 .getContentAsString(StandardCharsets.UTF_8);
-            mockMvc.perform(get("/" + ui + "/index.html")).andExpect(status().isOk())
+            mockMvc.perform(get("next".equals(ui) ? "/index.html" : "/console-ui/index.html"))
+                .andExpect(status().isOk())
                 .andExpect(content().string(original))
                 .andExpect(header().string("Cache-Control", "no-store"));
         }
@@ -119,7 +132,7 @@ class ConsoleRedirectControllerTest {
         mockedEnvUtil.when(() -> EnvUtil.getProperty("nacos.console.brand.name", ""))
             .thenReturn("Internal Console");
         for (String ui : new String[] {"next"}) {
-            mockMvc.perform(get("/console/" + ui + "/index.html").contextPath("/console"))
+            mockMvc.perform(get("/console/index.html").contextPath("/console"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Internal Console</title>")))
                 .andExpect(content().string(containsString("type=\"application/json\"")));
@@ -136,7 +149,7 @@ class ConsoleRedirectControllerTest {
             for (String path : new String[] {"/console-ui/", "/console-ui/index.html"}) {
                 mockMvc.perform(get("/console" + path).contextPath("/console"))
                     .andExpect(status().isFound())
-                    .andExpect(redirectedUrl("/console/next/"));
+                    .andExpect(redirectedUrl("/console/"));
             }
         }
     }

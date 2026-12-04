@@ -95,7 +95,8 @@ class ConsoleExposureFilterTest {
     @Test
     void noticeGateIsLimitedToNoticeFilesWithinUiPrefixes() throws Exception {
         environment.setProperty("nacos.console.ui.notices.enabled", "false");
-        for (String path : new String[] {"/next/NOTICE", "/next/LICENSE",
+        for (String path : new String[] {"/NOTICE", "/LICENSE", "/THIRD_PARTY_NOTICES.md",
+            "/%4eOTICE", "/LICENSE/", "/next/NOTICE", "/next/LICENSE",
             "/next/THIRD_PARTY_NOTICES.md", "/legacy/NOTICE", "/console-ui/NOTICE",
             "/next/public/%4eOTICE", "/next/NOTICE;download=true",
             "/next/assets/../NOTICE", "/next/NOTICE/", "/next/NOTICE///",

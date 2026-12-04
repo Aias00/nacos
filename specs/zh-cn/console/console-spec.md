@@ -131,6 +131,10 @@ LICENSE、NOTICE 与第三方声明继续保留在发行产物中，仅关闭 HT
 `console-ui-arco` 是独立静态部署的 React/Arco 管理界面，复用既有 Console/Auth API，
 不增加服务端 UI 默认选项或修改客户端协议。其运行时配置独立指定展示名称和同源 API 代理前缀；
 演示入口必须明确标识，演示操作仅访问浏览器内的示例数据，真实登录失败不得自动转入演示模式。
+Console 的 context 根路径 `/` 和 `/index.html` 直接返回带品牌配置的页面；旧 `/next/` 和
+`/next/index.html` 跳转到 context 根路径，浏览器保留 hash 页面位置。根路径 `/assets/**`、`/js/**`、`/css/**`、`/img/**`、固定 SVG 资源和
+`/runtime-config.js` 映射内部 Next/Arco 资源，不改变 API 路径。声明文件下载屏蔽同样覆盖
+根路径下 NOTICE、LICENSE 和 THIRD_PARTY_NOTICES.md。
 Arco 遇到 HTTP 401、响应业务码 401 或明确的 token 无效/过期响应时，清除匹配当前凭据的会话，
 返回登录页并持续提示“登录信息已失效，请重新登录”；普通权限不足不得注销用户。
 旧请求失败不得清除重新登录后的新凭据；未预期的页面渲染异常必须提供刷新和重新登录入口，避免白屏。

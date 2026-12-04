@@ -36,6 +36,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.TimeZone;
 
@@ -47,7 +49,15 @@ import java.util.TimeZone;
  * @since 1.2.0
  */
 @Configuration
-public class ConsoleWebConfig {
+public class ConsoleWebConfig implements WebMvcConfigurer {
+    
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        for (String directory : new String[] {"assets", "js", "css", "img"}) {
+            registry.addResourceHandler("/" + directory + "/**")
+                .addResourceLocations("classpath:/static/next/" + directory + "/");
+        }
+    }
     
     private final ControllerMethodsCache methodsCache;
     

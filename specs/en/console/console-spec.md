@@ -161,6 +161,10 @@ Console/Auth APIs, without adding a server UI default or changing client protoco
 Its runtime configuration specifies the product name and same-origin API prefix.
 Demo mode must be explicitly labeled and operate only on browser-local sample data;
 failed live authentication must not enable demo mode. Namespace selection uses IDs.
+The Console context root `/` and `/index.html` serve branded HTML directly. The old `/next/` and
+`/next/index.html` redirect to the context root, retaining browser hash routes. Root `/assets/**`, `/js/**`, `/css/**`, `/img/**`, fixed SVG resources and
+`/runtime-config.js` serve the internally packaged Next/Arco resources without changing API paths.
+Notice download restrictions also cover root-level NOTICE, LICENSE and THIRD_PARTY_NOTICES.md.
 Arco clears only the matching session on HTTP 401, business code 401, or explicit invalid/expired token errors.
 It returns to login with a persistent session-expired notice. Permission denials preserve the session,
 and delayed failures must not clear newer credentials. Unexpected render errors offer reload and sign-in recovery.

@@ -65,8 +65,9 @@ default standalone HTTP suite. Surface counts and classifications remain unchang
 
 ## Optional Console presentation
 
-`ConsolePresentationITCase` covers anonymous Next/Legacy HTML entries and optional
-expectations for deployment-configured branding. An explicitly selected merged
+`ConsolePresentationITCase` covers anonymous root/index HTML, former Next-entry HTTP 302
+redirects to the configured context root, root script/stylesheet loading, Legacy entries and
+optional expectations for deployment-configured branding. An explicitly selected merged
 profile also checks configurable Server root/index hints. The
 [Console presentation matrix](CONSOLE_API_TEST_SCENARIOS.md#console-presentation-outside-api-surface-totals)
 records configuration, boundaries and environment requirements. Existing state,
@@ -89,9 +90,12 @@ state closure, query/trailing/encoded-path boundaries, configured auth-type pres
 and unchanged guide/announcement and typed API validation even when state is closed.
 Invalid identities are checked for the closed endpoint; the standard auth-enabled fixture
 also checks a valid administrator identity. It also checks direct Legacy/shared
-asset blocking, optional packaged-notice visibility, and neutral generic framework
+asset blocking, optional packaged-notice visibility including disabled root/encoded/trailing
+notice aliases, and neutral generic framework
 404/405 responses against a separately configured server. `ConsolePresentationITCase`
-now accepts the explicit Legacy-disabled expectation while continuing to require Next.
+accepts the explicit Legacy-disabled expectation while requiring the root Console entry.
+The path change adds no business API operation; browser hash-route preservation is covered
+by the release browser smoke check.
 The [Console exposure matrix](CONSOLE_API_TEST_SCENARIOS.md#optional-console-exposure-controls)
 documents default, restricted state-on/minimal and restricted state-off profiles, exact
 expectation properties, the notice-artifact selection requirement, and internal-fault,

@@ -20,9 +20,11 @@ import com.alibaba.nacos.common.utils.JacksonUtils;
 import com.alibaba.nacos.test.consoleapi.ConsoleApiBaseITCase;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import java.net.URI;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Standalone HTTP checks for Console presentation configuration.
  *
- * <p>Scenario coverage: enabled directory and index entries remain anonymous HTML in both UIs;
+ * <p>Scenario coverage: root directory and index entries remain anonymous HTML; former Next entries redirect to root;
  * disabled Legacy entries return empty HTTP 404 while Next remains available;
  * optional expected settings verify deployed branding without changing server configuration.
  * Missing/unsafe settings and HTML escaping are covered by focused Console unit tests.
@@ -57,10 +59,10 @@ public class ConsolePresentationITCase extends ConsoleApiBaseITCase {
             System.getProperty("nacos.test.brand.show-version", "true"));
         boolean legacyEnabled = Boolean.parseBoolean(
             System.getProperty("nacos.test.console.ui.legacy.enabled", "true"));
-        for (String path : new String[] {"/next/", "/next/index.html", "/legacy/", "/legacy/index.html",
+        for (String path : new String[] {"/", "/index.html", "/legacy/", "/legacy/index.html",
             "/console-ui/", "/console-ui/index.html"}) {
             HttpResponse response = getRaw(context + path, AuthIdentity.ANONYMOUS);
-            if (!legacyEnabled && !path.startsWith("/next/")) {
+            if (!legacyEnabled && (path.startsWith("/legacy/") || path.startsWith("/console-ui/"))) {
                 assertEquals(404, response.code(), path + ": " + response.body());
                 assertEquals("", response.body(), path);
                 continue;
@@ -80,6 +82,41 @@ public class ConsolePresentationITCase extends ConsoleApiBaseITCase {
                 assertEquals(showVersion, brand.path("showVersion").asBoolean(true), path);
             }
         }
+    }
+
+    @Test
+    public void testFormerNextEntriesRedirectToContextRoot() throws Exception {
+        String context = System.getProperty("nacos.test.console.context-path", "");
+        for (String path : new String[] {"/next/", "/next/index.html"}) {
+            HttpGet request = new HttpGet(requestUrl(context + path));
+            request.setConfig(RequestConfig.custom().setRedirectsEnabled(false).build());
+            httpClient.execute(request, response -> {
+                assertEquals(302, response.getCode(), path);
+                assertEquals(context + "/", URI.create(response.getFirstHeader("Location")
+                        .getValue()).getPath(), path);
+                return null;
+            });
+        }
+    }
+
+    @Test
+    public void testRootEntryResourcesLoadWithoutNextPrefix() throws Exception {
+        String context = System.getProperty("nacos.test.console.context-path", "");
+        HttpResponse entry = getRaw(context + "/", AuthIdentity.ANONYMOUS);
+        assertEquals(200, entry.code(), entry.body());
+        Pattern references = Pattern.compile("(?:src|href)=\"\\./((?:assets/|js/|css/|img/)[^\"]+|runtime-config\\.js|favicon\\.svg|icons\\.svg)\"");
+        Matcher resources = references.matcher(entry.body());
+        int count = 0;
+        while (resources.find()) {
+            String resource = resources.group(1);
+            ByteResponse response = executeRawBytes(new HttpGet(requestUrl(context + "/" + resource)),
+                    AuthIdentity.ANONYMOUS);
+            assertEquals(200, response.code(), resource);
+            assertTrue(response.body().length > 0, resource);
+            assertFalse(response.contentType().contains("text/html"), resource);
+            count++;
+        }
+        assertTrue(count > 0, "Expected local resource references in the root entry");
     }
 
     @Test

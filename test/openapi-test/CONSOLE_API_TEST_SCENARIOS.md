@@ -81,9 +81,16 @@ API layer and resource/version descriptors remain available for retry.
 
 ## Console presentation (outside API-surface totals)
 
-`ConsolePresentationITCase` checks the existing `/next/`, `/next/index.html`,
-`/legacy/`, `/legacy/index.html`, `/console-ui/` and `/console-ui/index.html` entries
-as anonymous HTML (following the historical-entry redirect when branded). With
+`ConsolePresentationITCase` checks `/` and `/index.html` as anonymous branded HTML at
+the configured Console context root, plus `/legacy/`, `/legacy/index.html`, `/console-ui/`
+and `/console-ui/index.html` when enabled. The former `/next/` and `/next/index.html`
+entries return HTTP 302 with `Location` pointing to the context root; an explicit no-redirect
+HTTP request checks status and destination. Local script and stylesheet references from the
+root HTML are fetched without a `/next` prefix (`/assets/**`, `/js/**`, `/css/**`; image,
+`favicon.svg` and `icons.svg` mappings are explicit rather than a broad root catch-all),
+including Arco assets/runtime configuration
+when packaged. Browser fragment preservation is verified by the browser smoke check because
+URL fragments are not transmitted over HTTP. With
 `-Dnacos.test.console.ui.legacy.enabled=false`, Legacy/historical entries must instead return
 empty HTTP 404 while Next stays available. With no branding
 settings, the entries contain no branding data block. A separately configured
@@ -139,7 +146,7 @@ Test properties describe the expected settings and must match that server:
 | `nacos.test.console.server-state.minimal` | `false` | Default state contains version/port. Minimal state contains only the documented bootstrap fields, keeps login/feature flags, maps native auth to `local`, and ignores query attempts to select alternate state fields. |
 | `nacos.test.console.auth-system-type` | `nacos` | Expected configured auth selection; `oidc` and custom values remain unchanged in the minimal response. OIDC login routing and null/unknown state-field boundaries have focused Console unit coverage. |
 | `nacos.test.console.ui.legacy.enabled` | `true` | Enabled Legacy/historical entries, direct JS assets, and the exact old Logo URLs `/img/nacos.png` and `/img/logo-2000-390.svg` load; disabled entries and these direct assets return empty 404. Next entry remains covered by `ConsolePresentationITCase`; custom image paths remain outside this Legacy-only gate. |
-| `nacos.test.console.ui.notices.enabled` | `true` | Published notice files and their trailing-slash URL variants are readable by default and return empty 404 when disabled; the trailing-slash case guards direct static-resource bypasses. |
+| `nacos.test.console.ui.notices.enabled` | `true` | Published Next notice files and their trailing-slash URL variants are readable by default and return empty 404 when disabled. Root notice aliases (`/NOTICE`, `/LICENSE`, `/THIRD_PARTY_NOTICES.md`), trailing slashes and encoded root names also return empty 404 when disabled, preventing the root entry change from exposing them. |
 | `nacos.test.console.notices.present` | absent | Set to `true` for an Arco-integrated artifact containing Next `NOTICE`, `LICENSE`, and `THIRD_PARTY_NOTICES.md`, enabling the notice HTTP test. Native Next artifacts need not package those files, so this case is not selected there. Files remain inside the distribution when HTTP visibility is disabled. |
 | `nacos.test.console.error.details.enabled` | `true` | Existing generic missing-resource/unsupported-method errors retain legacy 500/detail behavior. Disabled details yield neutral Result 404/405 without resource paths or class/cause text. Typed API validation remains unchanged. |
 

@@ -125,11 +125,24 @@ public class ConsoleExposureITCase extends ConsoleApiBaseITCase {
     }
 
     @Test
+    public void testRootNoticeUrlsCannotBypassDisabledVisibility() throws Exception {
+        if (expected("ui.notices.enabled", true)) {
+            return;
+        }
+        for (String path : new String[] {"/NOTICE", "/NOTICE/", "/LICENSE", "/LICENSE/",
+                "/THIRD_PARTY_NOTICES.md", "/THIRD_PARTY_NOTICES.md/", "/%4eOTICE"}) {
+            HttpResponse response = getRaw(consolePath(path), AuthIdentity.ANONYMOUS);
+            assertEquals(404, response.code(), path + ": " + response.body());
+            assertEquals("", response.body(), path);
+        }
+    }
+
+    @Test
     public void testFrameworkErrorsFollowConfiguredDetailPolicy() throws Exception {
         boolean details = expected("error.details.enabled", true);
         HttpResponse missing = getRaw(consolePath("/openapi-it-missing-console-resource"),
                 AuthIdentity.ANONYMOUS);
-        HttpResponse method = executeRaw(new HttpPost(requestUrl(consolePath("/next/index.html"))),
+        HttpResponse method = executeRaw(new HttpPost(requestUrl(consolePath("/index.html"))),
                 AuthIdentity.ANONYMOUS);
         if (details) {
             assertEquals(500, missing.code(), missing.body());

@@ -21,6 +21,7 @@ import com.alibaba.nacos.console.config.ConsoleBranding;
 import com.alibaba.nacos.sys.env.EnvUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.net.URI;
 
 /**
- * Controller to redirect root path to the default console UI.
+ * Controller to serve the default console UI at the context root.
  *
  * <p>The default UI version is controlled by the property {@code nacos.console.ui.default}.
  * Supported values: "next" (new UI) and "legacy" (old UI). Defaults to "next".
@@ -50,32 +51,48 @@ public class ConsoleRedirectController {
     private static final String UI_NEXT = "next";
     
     @Since("3.2.0")
-    @GetMapping("/")
-    public String index() {
-        return "redirect:/" + defaultUi() + "/";
+    @GetMapping(value = {"/", "/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> index() throws IOException {
+        return uiIndex(defaultUi());
     }
     
     @Since("3.2.0")
-    @GetMapping("/next/")
+    @GetMapping({"/next/", "/next/index.html"})
     public String next() {
-        return "forward:/next/index.html";
+        return "redirect:/";
+    }
+    
+    /**
+     * Serve the deployment runtime settings at the Console root.
+     *
+     * @return runtime JavaScript or HTTP 404 when the resource is absent
+     */
+    @GetMapping(value = "/runtime-config.js", produces = "application/javascript")
+    public ResponseEntity<Resource> runtimeConfig() {
+        Resource resource = new ClassPathResource("static/next/runtime-config.js");
+        return resource.exists() ? ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(resource) : ResponseEntity.notFound().build();
+    }
+    
+    /**
+     * Serve the fixed UI SVG resources at the Console root.
+     *
+     * @param request console request
+     * @return packaged SVG resource or HTTP 404
+     */
+    @GetMapping(value = {"/favicon.svg", "/icons.svg"}, produces = "image/svg+xml")
+    public ResponseEntity<Resource> image(HttpServletRequest request) {
+        String filename =
+            request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1);
+        Resource resource = new ClassPathResource("static/next/" + filename);
+        return resource.exists() ? ResponseEntity.ok().body(resource)
+            : ResponseEntity.notFound().build();
     }
     
     @Since("3.2.0")
     @GetMapping("/legacy/")
     public String legacy() {
         return "forward:/legacy/index.html";
-    }
-    
-    /**
-     * Serve the Next UI entry with optional deployment branding.
-     *
-     * @return console HTML
-     * @throws IOException if the packaged HTML cannot be read
-     */
-    @GetMapping(value = "/next/index.html", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> nextIndex() throws IOException {
-        return uiIndex(UI_NEXT);
     }
     
     /**
@@ -99,7 +116,7 @@ public class ConsoleRedirectController {
     @GetMapping({"/console-ui/", "/console-ui/index.html"})
     public ResponseEntity<String> consoleUiIndex(HttpServletRequest request) throws IOException {
         if (ConsoleBranding.isConfigured()) {
-            URI location = URI.create(request.getContextPath() + "/" + defaultUi() + "/");
+            URI location = URI.create(request.getContextPath() + "/");
             return ResponseEntity.status(HttpStatus.FOUND).location(location)
                 .cacheControl(CacheControl.noStore()).build();
         }

@@ -59,7 +59,7 @@ public class ConsoleExposureFilter extends GenericFilterBean {
             boolean state = "/v3/console/server/state".equals(path);
             boolean historical = under(path, "/legacy") || under(path, "/console-ui")
                 || LEGACY_IMAGES.contains(path);
-            boolean notice = (historical || under(path, "/next"))
+            boolean notice = (historical || under(path, "/next") || path.lastIndexOf('/') == 0)
                 && NOTICES.contains(path.substring(path.lastIndexOf('/') + 1));
             if ((!stateEnabled && state) || (!legacyEnabled && historical)
                 || (!noticesEnabled && notice)) {

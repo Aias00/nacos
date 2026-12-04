@@ -53,7 +53,7 @@ def integrate(server_jar, ui_dist, output, context_path='/control', name='服务
         html = assets['static/next/index.html'].decode('utf-8')
         favicon_version = hashlib.sha256(extra['BOOT-INF/classes/static/branding/favicon.svg']).hexdigest()[:12]
         assets['static/next/index.html'] = html.replace('</head>',
-            '<link rel="icon" type="image/svg+xml" href="../branding/favicon.svg?v='
+            '<link rel="icon" type="image/svg+xml" href="./branding/favicon.svg?v='
             + favicon_version + '" /></head>').encode('utf-8')
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(server_jar) as source:
