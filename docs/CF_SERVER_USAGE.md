@@ -10,33 +10,35 @@ See the License for the specific language governing permissions and limitations.
 
 # CF Server 部署与配置导入使用手册
 
-本文对应已发布的配置导入版本，源码提交 `3c89ccd40`。示例采用 Linux、Bash 和 Docker CLI；
+本文对应 CF Server 3.3.1 统一镜像，镜像源码提交 `3534848e8`。示例采用 Linux、Bash 和 Docker CLI；
 所有数据库地址、账号和密码示例均需按实际环境替换，不包含测试环境凭据。
 
 ## 1. 镜像与访问地址
 
 | 用途 | 镜像 |
 | --- | --- |
-| 当前使用入口 | `harbor.dap.local/middleware/cf-server:3.3.0` |
-| 固定本文版本 | `harbor.dap.local/middleware/cf-server:3.3.0-unified-3c89ccd40` |
-| 仅 ARM64 | `harbor.dap.local/middleware/cf-server:3.3.0-arm64` |
-| 仅 x86_64 / AMD64 | `harbor.dap.local/middleware/cf-server:3.3.0-amd64` |
-| 本次更新前的回退版本 | `harbor.dap.local/middleware/cf-server:3.3.0-before-config-import` |
+| 当前使用入口 | `harbor.dap.local/middleware/cf-server:3.3.1` |
+| 固定本文版本 | `harbor.dap.local/middleware/cf-server:3.3.1-unified-3534848e8` |
+| 仅 ARM64 | `harbor.dap.local/middleware/cf-server:3.3.1-arm64` |
+| 仅 x86_64 / AMD64 | `harbor.dap.local/middleware/cf-server:3.3.1-amd64` |
+| 本次更新前的回退版本 | `harbor.dap.local/middleware/cf-server:3.3.0-unified-3c89ccd40` |
 
 不带架构后缀的当前入口与固定版本均包含 `linux/arm64` 和 `linux/amd64`，Docker 自动匹配架构。
-`3.3.0` 是可更新标签，生产环境需要固定版本时使用固定标签或经核验的 digest。
+`3.3.1` 是可更新标签，生产环境需要固定版本时使用固定标签或经核验的 digest。
+
+使用 `harbor.dap.local/middleware/cf-server@sha256:decd940af62e65acc193cd0dd93142b74e2c74c298dfdb462c6a8972821fa27a` 可固定同一发布。
 
 本文固定版本的多架构索引 digest：
 
 ```text
-sha256:d519f99472096ab710a018dc6519f6319e74abf93be9a0553066b44b203df82d
+sha256:decd940af62e65acc193cd0dd93142b74e2c74c298dfdb462c6a8972821fa27a
 ```
 
 部署机器需能访问 Harbor，并已完成登录及内部 CA 信任配置：
 
 ```bash
 docker login harbor.dap.local
-docker pull harbor.dap.local/middleware/cf-server:3.3.0
+docker pull harbor.dap.local/middleware/cf-server:3.3.1
 ```
 
 本机不能访问 Harbor 时，应在可访问的内网部署机器执行以上命令；本项目交付时使用过中转机
@@ -44,12 +46,12 @@ docker pull harbor.dap.local/middleware/cf-server:3.3.0
 
 | 端口/地址 | 用途 |
 | --- | --- |
-| `8080`，`http://服务器IP:8080/next/` | 管理控制台 |
+| `8080`，`http://服务器IP:8080/` | 管理控制台 |
 | `8848`，默认 `/nacos` 前缀 | 服务 HTTP API、CLI Admin API 和认证 |
 | `9848` | 业务客户端 gRPC |
 | `9849` / `7848` | 集群节点内部通信，单机示例不发布 |
 
-默认控制台入口仍为 `/next/`，CLI 调用的服务端上下文仍为 `/nacos`。
+默认控制台入口为 `/`，工作台为 `/#/overview`，CLI 调用的服务端上下文仍为 `/nacos`。
 旧控制台、UI 声明文件下载和完整状态查询接口保持关闭；健康检查和配置管理 API 保留。
 
 ## 2. 准备认证配置
@@ -152,7 +154,7 @@ docker run -d \
   -p 8080:8080 -p 8848:8848 -p 9848:9848 \
   -v cf-server-data:/opt/nacos/data \
   -v cf-server-logs:/opt/nacos/logs \
-  harbor.dap.local/middleware/cf-server:3.3.0
+  harbor.dap.local/middleware/cf-server:3.3.1
 ```
 
 ```bash
@@ -319,7 +321,7 @@ docker run -d \
   --mount type=bind,src="$(pwd)/secrets/admin-password",dst=/run/secrets/admin-password,readonly \
   -v cf-server-data:/opt/nacos/data -v cf-server-logs:/opt/nacos/logs \
   -p 8080:8080 -p 8848:8848 -p 9848:9848 \
-  harbor.dap.local/middleware/cf-server:3.3.0
+  harbor.dap.local/middleware/cf-server:3.3.1
 ```
 
 空库首次启动会用显式密码创建管理员，再用同一密码导入；已有管理员时不重置密码，所提供的密码
@@ -423,21 +425,23 @@ Initialization import: unchanged file and target already completed
 同名标签更新不会自动替换运行中的容器。先备份数据库和必要数据卷，保留原 env、挂载和端口参数：
 
 ```bash
-docker pull harbor.dap.local/middleware/cf-server:3.3.0
+docker pull harbor.dap.local/middleware/cf-server:3.3.1
 docker stop cf-server
 docker rm cf-server
 # 按原部署命令重建，沿用原 cf-server.env 和数据卷；不要添加 -v 删除卷。
 ```
 
 重建时补回第4或第6节的完整参数。不要重新生成认证签名密钥，不要使用 `docker volume rm` 清数据。
-回退镜像为 `harbor.dap.local/middleware/cf-server:3.3.0-before-config-import`；按同样流程重建。
-回退二进制不会撤销已经导入的配置或回滚数据库，旧版也不提供本次新增的导入命令和启动导入。
+回退镜像为 `harbor.dap.local/middleware/cf-server:3.3.0-unified-3c89ccd40`；按同样流程重建。
+回退二进制不会撤销已经导入的配置或回滚数据库，回退版本保留原有导入能力，但不包含本次默认管理员播种及最新控制台改动。
 
 ## 9. 验证范围与进一步阅读
 
-本次功能已验证：16项 CLI 模拟接口测试、ARM64/AMD64 启动导入、首次管理员初始化、重复启动
-跳过与数据保留、输入变化后的显式覆盖、无效 ZIP/空白密码拒绝、停止信号，以及真实
-MySQL/PostgreSQL/达梦上的 ZIP 导入、长中文配置、自定义端口/路径和手动跳过/覆盖。
+本次发布验证：129项前端测试、构建与 lint；ARM64/AMD64 镜像启动、默认管理员登录、
+改密后重启保留、根路径控制台和健康探针；ARM64 的 ZIP/单文件启动导入、显式初始化密码、
+重复启动跳过与数据保留、输入变化后的覆盖、无效 ZIP/空白密码拒绝及停止信号。
+自动建表与默认用户数据已在 MySQL、PostgreSQL 的一次性测试库验证；本次未重新执行达梦真库矩阵，
+达梦插件和 JDBC 驱动继续随统一镜像提供。
 这不是全仓库测试或所有数据库版本的兼容性声明。
 
 - [镜像构建与开发说明](../distribution/docker/README.md)

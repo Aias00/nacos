@@ -163,7 +163,7 @@ def run(image, output):
             wait(lambda: not json.loads(docker(['inspect', name]).stdout)[0]['State']['Running'])
             assert json.loads(docker(['inspect', name]).stdout)[0]['State']['ExitCode'] != 0
             assert 'must not be blank' in container_logs(name)
-            probe, _ = start('blank-probe', {}, volume=volume)
+            probe, _ = start('blank-probe', {'CF_DEFAULT_ADMIN_ENABLED': 'false'}, volume=volume)
             wait(lambda: api('/v3/admin/core/state/readiness') == 'ok')
             # A success here proves the blank-password run did not create an unknown administrator.
             admin = api('/v3/auth/user/admin', {'password': password}, 'POST')

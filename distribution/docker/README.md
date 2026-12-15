@@ -86,14 +86,14 @@ python3 console-ui-arco/scripts/integrate.py \
 mvn dependency:get -Dartifact=com.dameng:DmJdbcDriver8:8.1.5.45
 python3 distribution/docker/prepare-context.py \
   --server-jar /tmp/cf-server.jar \
-  --release-dir distribution/target/nacos-server-3.3.0/nacos \
+  --release-dir distribution/target/nacos-server-3.3.1/nacos \
   --output /tmp/cf-unified-context \
-  --dm-plugin plugin-default-impl/nacos-default-datasource-plugin/nacos-datasource-plugin-dm/target/nacos-datasource-plugin-dm-3.3.0.jar \
+  --dm-plugin plugin-default-impl/nacos-default-datasource-plugin/nacos-datasource-plugin-dm/target/nacos-datasource-plugin-dm-3.3.1.jar \
   --dm-driver "$HOME/.m2/repository/com/dameng/DmJdbcDriver8/8.1.5.45/DmJdbcDriver8-8.1.5.45.jar"
 ```
 
 上下文工具需要 JDK17 的 `javac/jar`，将纯 JDBC 初始化器编译为独立 JAR；运行镜像只需要 JRE。
-镜像不写入数据库、Harbor 或管理员密码，运行时通过 Secret/私有 env 文件提供。
+镜像不包含数据库或 Harbor 凭据；默认管理员只保存 BCrypt 摘要，不保存明文。运行时连接凭据通过 Secret/私有 env 文件提供。
 
 ```sh
 docker buildx build --platform linux/amd64,linux/arm64 \
@@ -160,7 +160,7 @@ docker run -d --name cf-server --restart unless-stopped \
   -v ./initial-admin-password:/run/secrets/initial-admin-password:ro \
   -v cf-server-data:/opt/nacos/data -v cf-server-logs:/opt/nacos/logs \
   -p 8080:8080 -p 8848:8848 -p 9848:9848 \
-  harbor.dap.local/middleware/cf-server:3.3.0
+  harbor.dap.local/middleware/cf-server:3.3.1
 ```
 
 上述 env 仍需包含前文的 `NACOS_AUTH_*`，使用外部数据库时还需 `DB_URL/DB_USER/DB_PASSWORD`。
