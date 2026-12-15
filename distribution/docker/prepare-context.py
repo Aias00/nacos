@@ -67,6 +67,7 @@ def prepare(server_jar, release_dir, output, variant, dm_plugin=None, dm_driver=
                 sql = re.sub(r'(?im)^[ \t]*DROP TABLE IF EXISTS \"[^\"]+\"[ \t]*;[ \t]*$', '', sql)
             (home / 'conf' / schema).write_text(sql)
     sources = sorted((template / 'java').rglob('*.java'))
+    sources.append(template.parents[1] / 'persistence/src/main/java/com/alibaba/nacos/persistence/datasource/DefaultAdminSeed.java')
     if not sources:
         raise ValueError('Missing schema initializer sources')
     with tempfile.TemporaryDirectory(prefix='cf-schema-init-') as work:

@@ -15,6 +15,7 @@ repo_dir=$(CDPATH= cd -- "${docker_dir}/../.." && pwd)
 classes=$(mktemp -d "${TMPDIR:-/tmp}/cf-schema-tests.XXXXXX")
 trap 'rm -rf "$classes"' EXIT HUP INT TERM
 javac --release 17 -d "$classes" \
+  "$repo_dir/persistence/src/main/java/com/alibaba/nacos/persistence/datasource/DefaultAdminSeed.java" \
   "$docker_dir/java/cn/dap/cf/SchemaInitializer.java" \
   "$docker_dir/tests/SchemaInitializerTest.java" \
   "$docker_dir/tests/SchemaInitializerJdbcTest.java"

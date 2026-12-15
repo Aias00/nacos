@@ -15,6 +15,8 @@
  */
 package cn.dap.cf;
 
+import com.alibaba.nacos.persistence.datasource.DefaultAdminSeed;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -42,7 +44,8 @@ import java.util.regex.Pattern;
  *
  * <p>This is a fresh-schema initializer, not a schema migration engine. Existing
  * tables must already have compatible columns and inline keys. It never executes
- * data mutation, DROP, database/user creation or upgrades.
+ * arbitrary data mutation, DROP, database/user creation or upgrades.
+ * The only data seed is the distribution administrator in empty authentication tables.
  */
 public final class SchemaInitializer {
     
@@ -101,6 +104,7 @@ public final class SchemaInitializer {
                 + (enabled ? "Derby owns embedded initialization" : "disabled"));
             return;
         }
+        boolean seedDefaultAdmin = shouldSeedDefaultAdmin(environment);
         String url = required(environment, "DB_URL");
         String prefix = "jdbc:" + ("postgresql".equals(type) ? "postgresql" : type) + ":";
         if (!url.startsWith(prefix)) {
@@ -122,12 +126,23 @@ public final class SchemaInitializer {
             Scope scope = Scope.resolve(connection, type, environment.get("DB_SCHEMA"));
             try (InitLock ignored = lock(connection, scope, type, url, user, password, timeout)) {
                 int created = apply(connection, scope, plan, timeout);
+                if (seedDefaultAdmin) {
+                    DefaultAdminSeed.seed(connection);
+                }
                 System.out.println("Schema initialization complete: " + type + ", "
                     + plan.tables().size() + " tables verified, " + created + " objects created");
             }
         }
     }
     
+    static boolean shouldSeedDefaultAdmin(Map<String, String> environment) throws InitFailure {
+        boolean enabled = booleanValue(environment.getOrDefault("CF_DEFAULT_ADMIN_ENABLED", "true"));
+        boolean explicitImportPassword = !environment.getOrDefault("CF_INIT_CONFIG_FILE", "").isEmpty()
+            && (!environment.getOrDefault("CF_INIT_ADMIN_PASSWORD", "").isEmpty()
+                || !environment.getOrDefault("CF_INIT_ADMIN_PASSWORD_FILE", "").isEmpty());
+        return enabled && !explicitImportPassword;
+    }
+
     private static String required(Map<String, String> environment, String name)
         throws InitFailure {
         String value = environment.get(name);

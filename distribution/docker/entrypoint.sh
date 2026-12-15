@@ -49,6 +49,17 @@ case "${DB_INIT_ENABLED}" in
   true|false) ;;
   *) echo "DB_INIT_ENABLED must be true or false" >&2; exit 2 ;;
 esac
+# Keep explicit startup-import administrator initialization authoritative.
+CF_DEFAULT_ADMIN_ENABLED="${CF_DEFAULT_ADMIN_ENABLED:-true}"
+case "${CF_DEFAULT_ADMIN_ENABLED}" in
+  true|false) ;;
+  *) echo "CF_DEFAULT_ADMIN_ENABLED must be true or false" >&2; exit 2 ;;
+esac
+if [ "$DB_INIT_ENABLED" = false ] || { [ -n "${CF_INIT_CONFIG_FILE:-}" ] && [ -n "${CF_INIT_ADMIN_PASSWORD:-}${CF_INIT_ADMIN_PASSWORD_FILE:-}" ]; }; then
+  CF_DEFAULT_ADMIN_ENABLED=false
+fi
+export CF_DEFAULT_ADMIN_ENABLED
+
 # Reject alternate Spring/JVM connection sources rather than initializing a different database.
 for name in $(env | sed 's/=.*//'); do
   case "${name}" in
@@ -159,6 +170,7 @@ set -- java ${JAVA_OPTS} \
   --add-opens=java.base/java.util=ALL-UNNAMED \
   "-Dderby.stream.error.file=${NACOS_HOME}/logs/derby.log" \
   "-Dnacos.home=${NACOS_HOME}" "-Dloader.path=${NACOS_HOME}/plugins" \
+  "-Dnacos.core.auth.default-admin.enabled=${CF_DEFAULT_ADMIN_ENABLED}" \
   "-Dnacos.standalone=${standalone}" "-Dnacos.deployment.type=${DEPLOYMENT}" \
   -jar "${NACOS_HOME}/target/nacos-server.jar" \
   "--spring.config.additional-location=file:${NACOS_HOME}/conf/" \

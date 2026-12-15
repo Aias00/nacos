@@ -27,8 +27,9 @@ public final class SchemaInitializerTest {
         checkColumnAndKeyParsing();
         checkColumnCompatibility();
         checkEnvironmentValidation();
+        checkDefaultAdminPolicy();
         checkCanonicalSchemas(Path.of(args[0]));
-        System.out.println("Schema initializer parser/validation tests passed (6 groups)");
+        System.out.println("Schema initializer parser/validation tests passed (7 groups)");
     }
     
     private static void checkQuotedSemicolonsAndComments() throws Exception {
@@ -106,6 +107,17 @@ public final class SchemaInitializerTest {
             "Tiny text content accepted");
     }
     
+    private static void checkDefaultAdminPolicy() throws Exception {
+        require(SchemaInitializer.shouldSeedDefaultAdmin(Map.of()), "Default administrator seed disabled");
+        require(!SchemaInitializer.shouldSeedDefaultAdmin(Map.of("CF_DEFAULT_ADMIN_ENABLED", "false")),
+            "Explicit default administrator opt-out ignored");
+        for (String passwordSource : new String[] {"CF_INIT_ADMIN_PASSWORD", "CF_INIT_ADMIN_PASSWORD_FILE"}) {
+            require(!SchemaInitializer.shouldSeedDefaultAdmin(Map.of("CF_INIT_CONFIG_FILE", "/init.zip",
+                passwordSource, "configured")), "Explicit initialization password was ignored");
+        }
+        expectFailure(() -> SchemaInitializer.shouldSeedDefaultAdmin(Map.of("CF_DEFAULT_ADMIN_ENABLED", "invalid")));
+    }
+
     private static void checkEnvironmentValidation() throws Exception {
         SchemaInitializer.run(Map.of("DB_TYPE", "derby"));
         SchemaInitializer.run(Map.of("DB_TYPE", "mysql", "DB_INIT_ENABLED", "false"));

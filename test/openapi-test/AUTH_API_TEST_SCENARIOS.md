@@ -82,3 +82,14 @@ coverage calculation.
   `AmbiguousUriAuthITCase` retains the encoded,
   double-encoded, dot-segment, matrix-parameter, separator, Unicode, malformed UTF-8, and raw
   request-target bypass regression matrix.
+
+### CF Server distribution bootstrap data
+
+Fresh release deployments may seed the distribution administrator after schema initialization,
+with users/roles/permissions all-empty guards. This changes fixture state, not the auth API contract.
+Login must use the deployment-selected initial credential; repeated `POST /v3/auth/user/admin`
+then returns the existing-administrator conflict. Tests that require a genuinely uninitialized
+administrator must start with `nacos.core.auth.default-admin.enabled=false` (container:
+`CF_DEFAULT_ADMIN_ENABLED=false`). Do not put a deployment password into scenarios or logs.
+Atomic seed, restart preservation, opt-out and custom-auth behavior are covered by persistence
+unit/JDBC tests; the isolated runtime check exercises actual login and bootstrap conflict.

@@ -41,6 +41,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -183,7 +184,18 @@ public class LocalDataSourceServiceImpl implements DataSourceService {
         boolean schemaLoaded = false;
         try {
             loadSchema(ds);
+            if (Boolean.TRUE.equals(EnvUtil.getProperty("nacos.core.auth.default-admin.enabled",
+                Boolean.class, false)) && "nacos".equalsIgnoreCase(
+                    EnvUtil.getProperty("nacos.plugin.auth.type",
+                        EnvUtil.getProperty("nacos.core.auth.system.type", "nacos")))) {
+                try (Connection connection = ds.getConnection()) {
+                    DefaultAdminSeed.seed(connection);
+                }
+            }
             schemaLoaded = true;
+        } catch (SQLException e) {
+            throw new NacosRuntimeException(NacosException.SERVER_ERROR,
+                "initialize default administrator error.", e);
         } finally {
             if (!schemaLoaded) {
                 ds.close();

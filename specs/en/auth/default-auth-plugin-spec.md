@@ -434,3 +434,15 @@ canonical value wins. Secret values must never be printed during migration.
   authorization infrastructure configured by `auth:nacos`. A later refactor
   should move those shared capabilities behind an explicit auth-module service
   so the identity-provider plugin does not depend on default-plugin ownership.
+
+## CF Server distribution administrator seed
+
+Release settings enable `nacos.core.auth.default-admin.enabled=true` without changing the administrator API contract.
+After automatic DDL, the external initializer seeds within its existing schema lock; embedded initialization seeds
+before publishing the connection pool. The shared JDBC routine inserts the enabled nacos account and ROLE_ADMIN
+binding atomically only when users, roles and permissions are all empty. Only the delivery-selected BCrypt hash is
+stored; plaintext credentials must not enter source, SQL, examples or logs. Failures roll back both inserts.
+Any existing authentication data skips the entire seed, preserving changed passwords and revoked roles on restart.
+Containers may disable the seed with CF_DEFAULT_ADMIN_ENABLED=false; disabling schema initialization also skips it.
+Startup import with an explicit CF_INIT_ADMIN_PASSWORD(_FILE) skips the fixed seed and keeps its chosen password.
+Embedded applications may disable the property; non-nacos embedded authentication does not seed.

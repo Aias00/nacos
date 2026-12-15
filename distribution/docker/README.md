@@ -191,3 +191,11 @@ docker run -d --name cf-server --restart unless-stopped \
 自动导入仅适用于 merged/server 模式；独立 console 模式仍提供正常健康检查，但不执行本地 Admin 导入。
 端口/路径从普通 application.properties、对应环境变量、JVM/启动参数依次解析，并用同一最终值启动服务；
 复杂占位符请改用显式端口/路径环境变量。
+
+## 默认管理员种子
+
+自动建表后，仅在 users、roles、permissions 全空时创建启用的 `nacos` 用户和 `ROLE_ADMIN` 绑定，
+密码使用交付时约定的 BCrypt 摘要。重复启动不覆盖密码、启用状态或角色，已有任意鉴权数据均跳过。
+容器 `CF_DEFAULT_ADMIN_ENABLED=false` 或 `DB_INIT_ENABLED=false` 可关闭种子；启动导入同时指定
+初始化文件和 `CF_INIT_ADMIN_PASSWORD(_FILE)` 时，优先保留显式密码初始化行为。嵌入式发行配置使用
+`nacos.core.auth.default-admin.enabled`，默认启用；非默认鉴权插件不在嵌入式路径播种。

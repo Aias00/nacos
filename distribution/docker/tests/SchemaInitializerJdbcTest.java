@@ -89,6 +89,36 @@ public final class SchemaInitializerJdbcTest {
             require(result.next() && "keep me".equals(result.getString(1)),
                 "Repeated startup changed existing data");
         }
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+            Statement query = connection.createStatement();
+            ResultSet rows = query.executeQuery("SELECT username,password,enabled FROM users")) {
+            require(rows.next() && "nacos".equals(rows.getString(1)), "Default administrator is missing");
+            require(rows.getString(2).matches("\\$2[aby]\\$10\\$.{53}"), "Default password is not BCrypt");
+            require(rows.getBoolean(3), "Default administrator is disabled");
+            require(!rows.next(), "Default administrator was inserted more than once");
+        }
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+            Statement query = connection.createStatement();
+            ResultSet rows = query.executeQuery("SELECT role FROM roles WHERE username='nacos'")) {
+            require(rows.next() && "ROLE_ADMIN".equals(rows.getString(1)), "Administrator role is missing");
+            require(!rows.next(), "Duplicate administrator role");
+        }
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+            Statement query = connection.createStatement()) {
+            query.executeUpdate("UPDATE users SET password='preserve-test-hash' WHERE username='nacos'");
+            query.executeUpdate("DELETE FROM roles WHERE username='nacos'");
+        }
+        SchemaInitializer.run(environment);
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+            Statement query = connection.createStatement();
+            ResultSet rows = query.executeQuery("SELECT password FROM users WHERE username='nacos'")) {
+            require(rows.next() && "preserve-test-hash".equals(rows.getString(1)), "Restart overwrote password");
+        }
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+            Statement query = connection.createStatement();
+            ResultSet rows = query.executeQuery("SELECT role FROM roles WHERE username='nacos'")) {
+            require(!rows.next(), "Restart restored revoked administrator role");
+        }
         checkLockTimeout(environment, url, user, password, type);
         Map<String, String> wrongSchema = new HashMap<>(environment);
         wrongSchema.put("DB_SCHEMA", "not_the_selected_schema");

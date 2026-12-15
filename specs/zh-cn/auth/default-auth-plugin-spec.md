@@ -50,6 +50,18 @@ Java 客户端为默认插件暴露的用户名/密码和 token 流程提供
 secret；开启 Client 鉴权还要求服务端之间调用使用的 identity key/value 非空。发行包启动脚本可以生成
 或迁移这些值，embedded 和自定义部署必须显式提供。
 
+## CF Server 发行版的首次管理员数据
+
+发行配置启用 `nacos.core.auth.default-admin.enabled=true`；该能力不改变管理员初始化 API 的契约。
+容器自动建表完成后，MySQL、PostgreSQL、达梦在既有初始化锁内写入初始用户和角色；
+嵌入式数据库在建表成功、连接池发布前执行同一 JDBC 初始化逻辑。
+仅当 users、roles、permissions 全部为空时，才在单个事务中创建启用的 nacos 用户和 ROLE_ADMIN 绑定。
+密码只以交付时指定的 BCrypt 摘要保存，禁止把明文密码写入 SQL、配置样例、日志或仓库。
+用户和角色写入必须原子提交，失败回滚；已有任意鉴权数据时不新增、修复或覆盖账号/角色/密码。
+重复启动必须保留后续密码修改和角色撤销。容器可用 CF_DEFAULT_ADMIN_ENABLED=false 关闭此种子，
+关闭自动建表时也不播种。启用启动导入并显式指定 CF_INIT_ADMIN_PASSWORD(_FILE) 时跳过固定种子，
+沿用显式初始化密码流程；容器外嵌入式进程可设置上述属性 false 关闭种子。非 nacos 嵌入式鉴权不播种。
+
 ## 统一管理的插件配置
 
 `nacos` 实现直接实现 `PluginConfigSpec`，并以可配置插件 `auth:nacos` 注册。其 canonical

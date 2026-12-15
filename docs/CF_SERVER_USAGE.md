@@ -168,7 +168,12 @@ docker inspect --format '{{.State.Health.Status}}' cf-server
 
 ### 4.1 首次手动初始化管理员
 
-未启用启动自动导入时，空库不会预置管理员密码。以下命令创建一个不带末尾换行的私有密码文件：
+新构建的发行版会在鉴权表全空时自动创建 `nacos` 管理员，使用交付时约定的初始密码；
+仓库只保存 BCrypt 摘要，不公开密码明文。已有用户、角色或权限数据时不会覆盖或补回账号。
+容器设置 `CF_DEFAULT_ADMIN_ENABLED=false` 可关闭默认账号播种；`DB_INIT_ENABLED=false` 同样不播种。
+启用启动导入且显式提供 `CF_INIT_ADMIN_PASSWORD(_FILE)` 时，继续使用指定密码，跳过固定默认账号。
+
+如果希望首次自行设置密码，请先关闭默认播种。以下命令创建一个不带末尾换行的私有密码文件：
 
 ```bash
 umask 077

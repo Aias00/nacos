@@ -919,3 +919,7 @@ invalid credentials, missing versions and namespace isolation. `resourceName` is
 not a deprecated MCP ID selector. Offline/disabled consumption rules remain outside
 these cases. The existing Artifact row remains Partial; standalone API totals and
 ARD strict/effective coverage (40%/70%) are unchanged.
+
+CF Server default-admin seed does not introduce an HTTP route or change auth response contracts.
+Auth initialization scenarios distinguish seeded deployments (login + bootstrap conflict) from
+uninitialized fixtures with the seed disabled; see `AUTH_API_TEST_SCENARIOS.md`.
