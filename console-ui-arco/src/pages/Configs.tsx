@@ -71,6 +71,13 @@ export default function Configs() {
     } catch (error) { showError(error); }
     finally { setOpening(false); }
   }
+  async function refreshConfigCache() {
+    Modal.confirm({ title: '刷新服务端配置缓存？', content: '将从数据库重新加载配置缓存，可能占用少量服务资源。', okText: '确认刷新', cancelText: '取消', onOk: async () => {
+      try { await api.refreshConfigCache(); Message.success('服务端配置缓存刷新成功'); resource.reload(); }
+      catch (error) { showError(error); throw error; }
+    } });
+  }
+
   async function exportConfigs(mode: 'filtered' | 'selected' | 'all') {
     if (mode === 'selected' && selectedIds.size === 0) { Message.warning('请选择要导出的配置'); return; }
     try {
@@ -164,7 +171,8 @@ export default function Configs() {
             <Menu.Item key="selected">导出选中内容</Menu.Item>
             <Menu.Item key="all">导出全部配置</Menu.Item>
           </Menu>} position="br"><Button icon={<IconDownload />}>导出配置</Button></Dropdown>
-          <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button></Space></div>
+          <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button>
+          <Button onClick={refreshConfigCache}>刷新服务端缓存</Button></Space></div>
       <RequestError error={resource.error} retry={resource.reload} />
       <Table tableLayoutFixed rowKey={(row) => row.id || row.groupName + '/' + row.dataId} rowSelection={{ selectedRowKeys: Array.from(selectedIds), onChange: (keys) => setSelectedIds(new Set(keys.map(String))) }} loading={resource.loading || opening} data={resource.data?.pageItems || []}
         scroll={{ x: 850 }} pagination={{ ...pagination, total: resource.data?.totalCount || 0, showTotal: true, sizeCanChange: true }}

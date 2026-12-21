@@ -52,6 +52,12 @@ public class ConfigNoopHandler implements ConfigHandler {
         "Current functionMode is `naming`, config module is disabled.";
     
     @Override
+    public String updateLocalCacheFromStore() throws NacosException {
+        throw new NacosApiException(NacosException.SERVER_NOT_IMPLEMENTED,
+            ErrorCode.API_FUNCTION_DISABLED, MCP_NOT_ENABLED_MESSAGE);
+    }
+    
+    @Override
     public Page<ConfigBasicInfo> getConfigList(int pageNo, int pageSize, String dataId,
         String group,
         String namespaceId, Map<String, Object> configAdvanceInfo) throws NacosException {

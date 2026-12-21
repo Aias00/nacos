@@ -923,3 +923,5 @@ ARD strict/effective coverage (40%/70%) are unchanged.
 CF Server default-admin seed does not introduce an HTTP route or change auth response contracts.
 Auth initialization scenarios distinguish seeded deployments (login + bootstrap conflict) from
 uninitialized fixtures with the seed disabled; see `AUTH_API_TEST_SCENARIOS.md`.
+
+The Console cache refresh operation is a Console API proxy with no new request parameters; its controller delegation and local/remote handler paths are covered by Console unit tests.

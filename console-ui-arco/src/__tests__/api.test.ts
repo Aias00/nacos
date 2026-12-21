@@ -122,6 +122,13 @@ describe('Nacos console HTTP contract', () => {
     expect(body.get('newPassword')).toBe('new-password');
     expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer test-token');
   });
+  it('refreshes the server-side config cache through the console API', async () => {
+    live(); respond({ code: 0, data: 'Local cache updated from store successfully!' });
+    await api.refreshConfigCache();
+    const [, options] = vi.mocked(fetch).mock.calls[0];
+    expect(options?.method).toBe('POST');
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toContain('/v3/console/cs/ops/localCache');
+  });
   it('exports configs with namespace and search filters', async () => {
     live();
     vi.mocked(fetch).mockResolvedValue(new Response(new Uint8Array([80, 75, 3, 4]), {

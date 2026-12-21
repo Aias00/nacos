@@ -127,6 +127,7 @@ export const api = {
   }, 'POST'),
   deleteConfig: (target: ConfigTarget) => request<boolean>(CS + 'config', { ...target }, 'DELETE'),
   exportConfigs: (params: Params, signal?: AbortSignal) => requestBlob(CS + 'config/export2', params, signal),
+  refreshConfigCache: () => request<string>(CS + 'ops/localCache', {}, 'POST'),
   history: (target: ConfigTarget, pageNo: number, pageSize = 10) =>
     request<Page<History>>(CS + 'history/list', { ...target, pageNo, pageSize }),
   historyDetail: (target: ConfigTarget, nid: string) => request<History>(CS + 'history', { ...target, nid }),

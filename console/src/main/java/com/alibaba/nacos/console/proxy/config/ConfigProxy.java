@@ -184,4 +184,14 @@ public class ConfigProxy {
         throws NacosException {
         return configHandler.queryBetaConfig(dataId, group, namespaceId);
     }
+    
+    /**
+     * Refresh the server-side configuration cache from persistence.
+     *
+     * @return refresh result message
+     * @throws NacosException if the refresh fails
+     */
+    public String updateLocalCacheFromStore() throws NacosException {
+        return configHandler.updateLocalCacheFromStore();
+    }
 }

@@ -234,4 +234,12 @@ public interface ConfigHandler {
      */
     ConfigGrayInfo queryBetaConfig(String dataId, String group, String namespaceId)
         throws NacosException;
+    
+    /**
+     * Refresh the server-side configuration cache from persistence.
+     *
+     * @return refresh result message
+     * @throws NacosException if the refresh fails
+     */
+    String updateLocalCacheFromStore() throws NacosException;
 }

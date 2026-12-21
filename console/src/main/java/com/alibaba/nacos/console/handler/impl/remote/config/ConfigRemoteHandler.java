@@ -68,6 +68,11 @@ public class ConfigRemoteHandler implements ConfigHandler {
     }
     
     @Override
+    public String updateLocalCacheFromStore() throws NacosException {
+        return clientHolder.getConfigMaintainerService().updateLocalCacheFromStore();
+    }
+    
+    @Override
     public Page<ConfigBasicInfo> getConfigList(int pageNo, int pageSize, String dataId,
         String group,
         String namespaceId, Map<String, Object> configAdvanceInfo) throws NacosException {

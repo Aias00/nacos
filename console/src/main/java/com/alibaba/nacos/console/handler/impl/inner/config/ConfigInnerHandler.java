@@ -44,6 +44,7 @@ import com.alibaba.nacos.config.server.service.ConfigChangePublisher;
 import com.alibaba.nacos.config.server.service.ConfigCloneService;
 import com.alibaba.nacos.config.server.service.ConfigDetailService;
 import com.alibaba.nacos.config.server.service.ConfigOperationService;
+import com.alibaba.nacos.config.server.service.dump.DumpService;
 import com.alibaba.nacos.config.server.service.listener.ConfigListenerStateDelegate;
 import com.alibaba.nacos.config.server.service.repository.ConfigInfoGrayPersistService;
 import com.alibaba.nacos.config.server.service.repository.ConfigInfoPersistService;
@@ -114,12 +115,25 @@ public class ConfigInnerHandler implements ConfigHandler {
     
     private final ConfigCloneService configCloneService;
     
+    private final DumpService dumpService;
+    
     public ConfigInnerHandler(ConfigOperationService configOperationService,
         ConfigInfoPersistService configInfoPersistService, ConfigDetailService configDetailService,
         NamespacePersistService namespacePersistService,
         ConfigInfoGrayPersistService configInfoGrayPersistService,
         ConfigListenerStateDelegate configListenerStateDelegate,
         ConfigCloneService configCloneService) {
+        this(configOperationService, configInfoPersistService, configDetailService,
+            namespacePersistService,
+            configInfoGrayPersistService, configListenerStateDelegate, configCloneService, null);
+    }
+    
+    public ConfigInnerHandler(ConfigOperationService configOperationService,
+        ConfigInfoPersistService configInfoPersistService, ConfigDetailService configDetailService,
+        NamespacePersistService namespacePersistService,
+        ConfigInfoGrayPersistService configInfoGrayPersistService,
+        ConfigListenerStateDelegate configListenerStateDelegate,
+        ConfigCloneService configCloneService, DumpService dumpService) {
         this.configOperationService = configOperationService;
         this.configInfoPersistService = configInfoPersistService;
         this.configDetailService = configDetailService;
@@ -127,6 +141,22 @@ public class ConfigInnerHandler implements ConfigHandler {
         this.configInfoGrayPersistService = configInfoGrayPersistService;
         this.configListenerStateDelegate = configListenerStateDelegate;
         this.configCloneService = configCloneService;
+        this.dumpService = dumpService;
+    }
+    
+    @Override
+    public String updateLocalCacheFromStore() throws NacosException {
+        if (dumpService == null) {
+            throw new NacosException(NacosException.SERVER_ERROR,
+                "Local cache service is unavailable");
+        }
+        try {
+            dumpService.dumpAll();
+            return "Local cache updated from store successfully!";
+        } catch (Exception error) {
+            throw new NacosException(NacosException.SERVER_ERROR,
+                "Local cache updated from store failed: " + error.getMessage(), error);
+        }
     }
     
     @Override

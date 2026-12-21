@@ -78,6 +78,8 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -125,6 +127,18 @@ public class ConsoleConfigControllerTest {
         EnvUtil.setEnvironment(new StandardEnvironment());
         consoleConfigController = new ConsoleConfigController(configProxy);
         mockmvc = MockMvcBuilders.standaloneSetup(consoleConfigController).build();
+    }
+    
+    @Test
+    void testRefreshLocalCacheDelegatesToConfigProxy() throws Exception {
+        when(configProxy.updateLocalCacheFromStore())
+            .thenReturn("Local cache updated from store successfully!");
+        MvcResult result =
+            mockmvc.perform(MockMvcRequestBuilders.post("/v3/console/cs/config/ops/localCache"))
+                .andExpect(status().isOk()).andReturn();
+        assertTrue(result.getResponse().getContentAsString()
+            .contains("Local cache updated from store successfully!"));
+        verify(configProxy).updateLocalCacheFromStore();
     }
     
     @Test
