@@ -45,8 +45,12 @@ export default function Configs() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importForm] = Form.useForm();
   const fileInput = useRef<HTMLInputElement>(null);
-  const load = useCallback((signal: AbortSignal) => api.configs({ ...query, namespaceId: namespace,
-    pageNo, pageSize, search: 'blur' }, signal), [namespace, query, pageNo, pageSize]);
+  const load = useCallback((signal: AbortSignal) => api.configs({
+    ...query,
+    dataId: query.dataId ? `*${query.dataId}*` : '',
+    groupName: query.groupName ? `*${query.groupName}*` : '',
+    namespaceId: namespace, pageNo, pageSize, search: 'blur',
+  }, signal), [namespace, query, pageNo, pageSize]);
   const resource = useResource(load);
   useEffect(() => {
     setNamespaceLocked(!!editing);
