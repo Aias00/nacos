@@ -15,8 +15,9 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Checkbox, Drawer, Form, Grid, Input, Message, Modal, Select, Space, Spin, Table, Tag, Tooltip, Typography } from '@arco-design/web-react';
+import { Button, Card, Checkbox, Dropdown, Drawer, Form, Grid, Input, Message, Modal, Select, Space, Spin, Table, Tag, Tooltip, Typography } from '@arco-design/web-react';
 import { IconDownload, IconPlus, IconRefresh, IconSearch, IconUpload } from '@arco-design/web-react/icon';
+import { Menu } from '@arco-design/web-react';
 import { api } from '../api';
 import { useConsole } from '../context';
 import { useResource } from '../useResource';
@@ -32,7 +33,8 @@ export default function Configs() {
   const navigate = useNavigate();
   const [filter] = Form.useForm();
   const [form] = Form.useForm();
-  const [query, setQuery] = useState({ dataId: '', groupName: '' });
+  const [query, setQuery] = useState({ dataId: '', groupName: '', appName: '' });
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const { current: pageNo, pageSize } = pagination;
   const [editing, setEditing] = useState<{ target: ConfigTarget; value: Config; fresh: boolean } | null>(null);
@@ -49,7 +51,7 @@ export default function Configs() {
     ...query,
     dataId: query.dataId ? `*${query.dataId}*` : '',
     groupName: query.groupName ? `*${query.groupName}*` : '',
-    namespaceId: namespace, pageNo, pageSize, search: 'blur',
+    namespaceId: namespace, pageNo, pageSize, search: 'blur', appName: query.appName,
   }, signal), [namespace, query, pageNo, pageSize]);
   const resource = useResource(load);
   useEffect(() => {
@@ -69,9 +71,15 @@ export default function Configs() {
     } catch (error) { showError(error); }
     finally { setOpening(false); }
   }
-  async function exportConfigs() {
+  async function exportConfigs(mode: 'filtered' | 'selected' | 'all') {
+    if (mode === 'selected' && selectedIds.size === 0) { Message.warning('请选择要导出的配置'); return; }
     try {
-      const blob = await api.exportConfigs({ namespaceId: namespace, dataId: query.dataId, groupName: query.groupName });
+      const params = mode === 'selected'
+        ? { namespaceId: namespace, ids: Array.from(selectedIds).join(',') }
+        : mode === 'all'
+          ? { namespaceId: namespace, dataId: '', groupName: '', appName: '', ids: '' }
+          : { namespaceId: namespace, dataId: query.dataId, groupName: query.groupName, appName: query.appName, ids: '' };
+      const blob = await api.exportConfigs(params);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = `configs-${namespace || 'public'}.zip`; link.click();
@@ -138,10 +146,12 @@ export default function Configs() {
   }
   return <div className="page-stack">
     <div className="page-heading" style={{ justifyContent: 'flex-end' }}><Tag>Namespace · {namespace || 'public'}</Tag></div>
-    <Card bordered={false}><Form id="config-filter" form={filter} layout="inline" className="filter-form" onSubmit={(values) => { setPagination({ ...pagination, current: 1 }); setQuery({ dataId: values.dataId || '', groupName: values.groupName || '' }); }}>
+    <Card bordered={false}><Form id="config-filter" form={filter} layout="inline" className="filter-form" onSubmit={(values) => { setPagination({ ...pagination, current: 1 }); setQuery({ dataId: values.dataId || '', groupName: values.groupName || '', appName: values.appName || '' });
+        setSelectedIds(new Set()); }}>
       <Form.Item label="Data ID" field="dataId"><Input allowClear placeholder="搜索 Data ID" style={{ width: 250 }} /></Form.Item>
       <Form.Item label="Group" field="groupName"><Input allowClear placeholder="搜索 Group" style={{ width: 220 }} /></Form.Item>
-      <Space><Button type="primary" htmlType="submit" icon={<IconSearch />}>查询</Button><Button onClick={() => { filter.resetFields(); setQuery({ dataId: '', groupName: '' }); setPagination({ ...pagination, current: 1 }); }}>重置</Button></Space>
+      <Form.Item label="应用名" field="appName"><Input allowClear placeholder="搜索应用名" style={{ width: 220 }} /></Form.Item>
+      <Space><Button type="primary" htmlType="submit" icon={<IconSearch />}>查询</Button><Button onClick={() => { filter.resetFields(); setQuery({ dataId: '', groupName: '', appName: '' }); setSelectedIds(new Set()); setPagination({ ...pagination, current: 1 }); }}>重置</Button></Space>
     </Form></Card>
     <Card bordered={false}>
       <div className="table-toolbar"><Space><Button type="primary" icon={<IconPlus />} loading={opening} onClick={() => open()}>新建配置</Button>
@@ -149,10 +159,14 @@ export default function Configs() {
         <Space><input ref={fileInput} type="file" hidden accept=".yaml,.yml,.json,.properties,.xml,.html,.toml,.txt" onChange={(event) => {
           setImportFile(event.target.files?.[0] || null); event.currentTarget.value = '';
         }} /><Button icon={<IconUpload />} onClick={() => { importForm.resetFields(); setImportFile(null); setImportOpen(true); }}>导入配置</Button>
-          <Button icon={<IconDownload />} onClick={exportConfigs}>导出配置</Button>
+          <Dropdown droplist={<Menu onClickMenuItem={(key) => exportConfigs(key as 'filtered' | 'selected' | 'all')}>
+            <Menu.Item key="filtered">导出筛选结果</Menu.Item>
+            <Menu.Item key="selected">导出选中内容</Menu.Item>
+            <Menu.Item key="all">导出全部配置</Menu.Item>
+          </Menu>} position="br"><Button icon={<IconDownload />}>导出配置</Button></Dropdown>
           <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button></Space></div>
       <RequestError error={resource.error} retry={resource.reload} />
-      <Table tableLayoutFixed rowKey={(row) => row.groupName + '/' + row.dataId} loading={resource.loading || opening} data={resource.data?.pageItems || []}
+      <Table tableLayoutFixed rowKey={(row) => row.id || row.groupName + '/' + row.dataId} rowSelection={{ selectedRowKeys: Array.from(selectedIds), onChange: (keys) => setSelectedIds(new Set(keys.map(String))) }} loading={resource.loading || opening} data={resource.data?.pageItems || []}
         scroll={{ x: 850 }} pagination={{ ...pagination, total: resource.data?.totalCount || 0, showTotal: true, sizeCanChange: true }}
         onChange={(page) => setPagination({ current: page.current || 1, pageSize: page.pageSize || 10 })}
         columns={[{ title: 'Data ID', dataIndex: 'dataId', width: 270, render: (value, row) => <Tooltip content={<span aria-hidden="true">{value}</span>} trigger={['hover', 'focus']}><Button className="config-data-id" type="text" onClick={() => open(row)}>{value}</Button></Tooltip> },
