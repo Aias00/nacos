@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Drawer, Form, Grid, Input, Message, Modal, Select, Space, Spin, Table, Tag, Tooltip, Typography } from '@arco-design/web-react';
-import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
+import { Button, Card, Checkbox, Drawer, Form, Grid, Input, Message, Modal, Select, Space, Spin, Table, Tag, Tooltip, Typography } from '@arco-design/web-react';
+import { IconPlus, IconRefresh, IconSearch, IconUpload } from '@arco-design/web-react/icon';
 import { api } from '../api';
 import { useConsole } from '../context';
 import { useResource } from '../useResource';
@@ -40,6 +40,11 @@ export default function Configs() {
   const [format, setFormat] = useState('yaml');
   const [saving, setSaving] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importForm] = Form.useForm();
+  const fileInput = useRef<HTMLInputElement>(null);
   const load = useCallback((signal: AbortSignal) => api.configs({ ...query, namespaceId: namespace,
     pageNo, pageSize, search: 'blur' }, signal), [namespace, query, pageNo, pageSize]);
   const resource = useResource(load);
@@ -60,6 +65,30 @@ export default function Configs() {
     } catch (error) { showError(error); }
     finally { setOpening(false); }
   }
+  async function importConfig(values: { groupName: string; overwrite?: boolean }) {
+    if (!importFile) { Message.warning('请选择配置文件'); return; }
+    setImportBusy(true);
+    try {
+      const dataId = importFile.name;
+      const target = { namespaceId: namespace, dataId, groupName: values.groupName.trim() || 'DEFAULT_GROUP' };
+      if (!values.overwrite) {
+        try {
+          await api.config(target);
+          throw new Error('同名配置已存在，请勾选覆盖后再导入');
+        } catch (error) {
+          if (!(error instanceof Error && 'status' in error && error.status === 404)) throw error;
+        }
+      }
+      const content = await importFile.text();
+      const extension = importFile.name.split('.').pop()?.toLowerCase() || '';
+      const type = formats.includes(extension) ? extension : 'text';
+      await api.publish(target, { ...target, content, type, appName: '', desc: '' });
+      Message.success(`配置 ${dataId} 导入成功`);
+      setImportOpen(false); setImportFile(null); importForm.resetFields(); resource.reload(); await reloadNamespaces();
+    } catch (error) { showError(error); }
+    finally { setImportBusy(false); }
+  }
+
   function close() {
     const dirty = editing && (content !== editing.value.content || format !== editing.value.type || form.getTouchedFields().length > 0);
     if (dirty) Modal.confirm({ title: '放弃未发布的修改？', content: '关闭后，本次编辑内容将不会保存。',
@@ -102,7 +131,10 @@ export default function Configs() {
     <Card bordered={false}>
       <div className="table-toolbar"><Space><Button type="primary" icon={<IconPlus />} loading={opening} onClick={() => open()}>新建配置</Button>
         <Typography.Text type="secondary">共 {resource.data?.totalCount ?? '—'} 项配置</Typography.Text></Space>
-        <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button></div>
+        <Space><input ref={fileInput} type="file" hidden accept=".yaml,.yml,.json,.properties,.xml,.html,.toml,.txt" onChange={(event) => {
+          setImportFile(event.target.files?.[0] || null); event.currentTarget.value = '';
+        }} /><Button icon={<IconUpload />} onClick={() => { importForm.resetFields(); setImportFile(null); setImportOpen(true); }}>导入配置</Button>
+          <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button></Space></div>
       <RequestError error={resource.error} retry={resource.reload} />
       <Table tableLayoutFixed rowKey={(row) => row.groupName + '/' + row.dataId} loading={resource.loading || opening} data={resource.data?.pageItems || []}
         scroll={{ x: 850 }} pagination={{ ...pagination, total: resource.data?.totalCount || 0, showTotal: true, sizeCanChange: true }}
@@ -114,6 +146,19 @@ export default function Configs() {
             <Button type="text" size="small" onClick={() => navigate(`/history?${new URLSearchParams({ dataId: row.dataId, groupName: row.groupName })}`)}>历史</Button>
             <Button type="text" size="small" status="danger" onClick={() => remove(row)}>删除</Button></Space> }]} />
     </Card>
+    <Modal title="导入配置文件" visible={importOpen} confirmLoading={importBusy} onCancel={() => !importBusy && setImportOpen(false)}
+      onOk={() => importForm.submit()}>
+      <Form form={importForm} layout="vertical" onSubmit={importConfig} initialValues={{ groupName: 'DEFAULT_GROUP', overwrite: false }}>
+        <Form.Item label="配置文件" required>
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Button icon={<IconUpload />} onClick={() => fileInput.current?.click()}>选择 UTF-8 配置文件</Button>
+            <Typography.Text type="secondary">{importFile ? `${importFile.name}（${importFile.size} 字节）` : '支持 YAML、JSON、Properties、XML、HTML、TOML 和文本文件；Data ID 使用文件名'}</Typography.Text>
+          </Space>
+        </Form.Item>
+        <Form.Item field="groupName" label="Group" rules={[{ required: true, message: '请输入 Group' }]}><Input /></Form.Item>
+        <Form.Item field="overwrite" triggerPropName="checked"><Checkbox>覆盖同名配置</Checkbox></Form.Item>
+      </Form>
+    </Modal>
     <Drawer title={editing?.fresh ? '新建配置' : '编辑配置'} visible={!!editing} width="min(900px, 100vw)" unmountOnExit
       onCancel={close} maskClosable={false} footer={<Space><Button onClick={close}>取消</Button><Button type="primary" loading={saving} onClick={publish}>发布配置</Button></Space>}>
       <Form id="config-editor" form={form} layout="vertical">

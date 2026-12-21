@@ -113,6 +113,8 @@ const CORE = 'v3/console/core/';
 export const api = {
   login: (username: string, password: string) =>
     request<Pick<Session, 'accessToken' | 'globalAdmin' | 'username'>>('v3/auth/user/login', { username, password }, 'POST'),
+  updatePassword: (username: string, newPassword: string) =>
+    request<string>('v3/auth/user', { username, newPassword }, 'PUT'),
   namespaces: (signal?: AbortSignal) => request<Namespace[]>(CORE + 'namespace/list', {}, 'GET', signal),
   createNamespace: (values: Params) => request<boolean>(CORE + 'namespace', values, 'POST'),
   updateNamespace: (values: Params) => request<boolean>(CORE + 'namespace', values, 'PUT'),

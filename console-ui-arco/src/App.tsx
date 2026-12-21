@@ -16,7 +16,7 @@
 // Layout follows the Arco Design Pro Vite template. See THIRD_PARTY_NOTICES.md.
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Avatar, Breadcrumb, Button, Dropdown, Layout, Menu, Result, Select, Space, Spin, Tag, Tooltip, Typography } from '@arco-design/web-react';
+import { Alert, Avatar, Breadcrumb, Button, Dropdown, Form, Input, Layout, Menu, Message, Modal, Result, Select, Space, Spin, Tag, Tooltip, Typography } from '@arco-design/web-react';
 import { IconApps, IconDashboard, IconFile, IconMenuFold, IconMenuUnfold, IconMoon, IconPoweroff, IconRobot, IconSettings, IconSun, IconThunderbolt, IconUser } from '@arco-design/web-react/icon';
 import { api } from './api';
 import { Context } from './context';
@@ -53,6 +53,9 @@ function Shell({ session }: { session: Session }) {
   const [collapsed, setCollapsed] = useState(false);
   const [openMenus, setOpenMenus] = useState(['config', 'naming', 'ai', 'platform']);
   const [dark, setDark] = useState(readStorage('theme') === 'dark');
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordForm] = Form.useForm();
   const loadNamespaces = useCallback((signal: AbortSignal) => api.namespaces(signal), []);
   const namespaceResource = useResource(loadNamespaces);
   const namespaces: Namespace[] = namespaceResource.data || [];
@@ -92,7 +95,13 @@ function Shell({ session }: { session: Session }) {
           {session.mode === 'demo' && <Tag color="orange">演示环境</Tag>}
           <Tooltip content={dark ? '浅色模式' : '深色模式'}><Button type="text" shape="circle" aria-label={dark ? '浅色模式' : '深色模式'}
             icon={dark ? <IconSun /> : <IconMoon />} onClick={() => setDark(!dark)} /></Tooltip>
-          <Dropdown droplist={<Menu onClickMenuItem={() => writeSession(null)}><Menu.Item key="logout"><IconPoweroff /> {session.mode === 'demo' ? '退出演示' : '退出登录'}</Menu.Item></Menu>} position="br">
+          <Dropdown droplist={<Menu onClickMenuItem={(key) => {
+            if (key === 'password') { passwordForm.resetFields(); setPasswordOpen(true); }
+            if (key === 'logout') writeSession(null);
+          }}>
+            {session.mode === 'live' && <Menu.Item key="password"><IconSettings />修改密码</Menu.Item>}
+            <Menu.Item key="logout"><IconPoweroff /> {session.mode === 'demo' ? '退出演示' : '退出登录'}</Menu.Item>
+          </Menu>} position="br">
             <Button type="text" className="user-button"><Avatar size={28}><IconUser /></Avatar><span>{session.username}</span></Button>
           </Dropdown>
         </Space>
@@ -155,6 +164,30 @@ function Shell({ session }: { session: Session }) {
         <Layout.Footer className="console-footer">{runtime().name} · {enableAi || enableCopilot ? '配置、服务与 AI 资源管理' : '配置与服务管理'}</Layout.Footer>
       </Layout>
     </Layout>
+    <Modal title="修改密码" visible={passwordOpen} confirmLoading={passwordBusy}
+      onCancel={() => !passwordBusy && setPasswordOpen(false)}
+      onOk={async () => {
+        try {
+          const values = await passwordForm.validate();
+          setPasswordBusy(true);
+          await api.updatePassword(session.username, values.newPassword);
+          Message.success('密码修改成功，请使用新密码重新登录');
+          setPasswordOpen(false);
+          writeSession(null);
+        } catch (error) {
+          if (error instanceof Error) Message.error(error.message);
+        } finally { setPasswordBusy(false); }
+      }}>
+      <Form form={passwordForm} layout="vertical" autoComplete="off">
+        <Form.Item field="newPassword" label="新密码" rules={[{ required: true, message: '请输入新密码' }, { minLength: 6, message: '密码至少 6 位' }]}>
+          <Input.Password autoComplete="new-password" placeholder="请输入新密码" />
+        </Form.Item>
+        <Form.Item field="confirmPassword" label="确认新密码" dependencies={['newPassword']}
+          rules={[{ required: true, message: '请再次输入新密码' }, { validator: (value, callback) => value !== passwordForm.getFieldValue('newPassword') ? callback('两次输入的密码不一致') : callback() }]}>
+          <Input.Password autoComplete="new-password" placeholder="请再次输入新密码" />
+        </Form.Item>
+      </Form>
+    </Modal>
   </Context.Provider>;
 }
 

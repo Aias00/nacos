@@ -113,6 +113,15 @@ describe('Nacos console HTTP contract', () => {
     expect((options?.body as URLSearchParams).get('password')).toBe('a+b& c');
     expect(login.accessToken).toBe('new-token');
   });
+  it('sends the current username and new password when changing a password', async () => {
+    live(); respond({ code: 0, data: 'ok' });
+    await api.updatePassword('operator', 'new-password');
+    const [, options] = vi.mocked(fetch).mock.calls[0];
+    const body = options?.body as URLSearchParams;
+    expect(body.get('username')).toBe('operator');
+    expect(body.get('newPassword')).toBe('new-password');
+    expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer test-token');
+  });
   it('sends both token headers and safely encodes namespace IDs, Data IDs and groupName', async () => {
     live();
     await api.config({ namespaceId: 'id +/中文', dataId: 'a+b.yaml', groupName: 'GROUP & ONE' });
