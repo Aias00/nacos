@@ -64,6 +64,7 @@ import com.alibaba.nacos.sys.utils.InetUtils;
 import jakarta.servlet.ServletException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -128,6 +129,7 @@ public class ConfigInnerHandler implements ConfigHandler {
             configInfoGrayPersistService, configListenerStateDelegate, configCloneService, null);
     }
     
+    @Autowired
     public ConfigInnerHandler(ConfigOperationService configOperationService,
         ConfigInfoPersistService configInfoPersistService, ConfigDetailService configDetailService,
         NamespacePersistService namespacePersistService,

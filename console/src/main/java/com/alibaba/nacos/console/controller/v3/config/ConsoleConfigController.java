@@ -89,19 +89,6 @@ public class ConsoleConfigController {
     }
     
     /**
-     * Refresh the server-side configuration cache from persistence.
-     *
-     * @return refresh result
-     * @throws NacosException if the refresh fails
-     */
-    @Since("3.3.1")
-    @PostMapping("/ops/localCache")
-    @Secured(action = ActionTypes.WRITE, signType = SignType.CONFIG, apiType = ApiType.CONSOLE_API)
-    public Result<String> updateLocalCacheFromStore() throws NacosException {
-        return Result.success(configProxy.updateLocalCacheFromStore());
-    }
-    
-    /**
      * Get the specific configuration information.
      *
      * @param configForm config form
