@@ -126,6 +126,7 @@ export const api = {
     appName: config.appName || '', configTags: config.configTags || '',
   }, 'POST'),
   deleteConfig: (target: ConfigTarget) => request<boolean>(CS + 'config', { ...target }, 'DELETE'),
+  exportConfigs: (params: Params, signal?: AbortSignal) => requestBlob(CS + 'config/export2', params, signal),
   history: (target: ConfigTarget, pageNo: number, pageSize = 10) =>
     request<Page<History>>(CS + 'history/list', { ...target, pageNo, pageSize }),
   historyDetail: (target: ConfigTarget, nid: string) => request<History>(CS + 'history', { ...target, nid }),

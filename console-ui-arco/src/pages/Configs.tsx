@@ -16,7 +16,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Checkbox, Drawer, Form, Grid, Input, Message, Modal, Select, Space, Spin, Table, Tag, Tooltip, Typography } from '@arco-design/web-react';
-import { IconPlus, IconRefresh, IconSearch, IconUpload } from '@arco-design/web-react/icon';
+import { IconDownload, IconPlus, IconRefresh, IconSearch, IconUpload } from '@arco-design/web-react/icon';
 import { api } from '../api';
 import { useConsole } from '../context';
 import { useResource } from '../useResource';
@@ -65,6 +65,17 @@ export default function Configs() {
     } catch (error) { showError(error); }
     finally { setOpening(false); }
   }
+  async function exportConfigs() {
+    try {
+      const blob = await api.exportConfigs({ namespaceId: namespace, dataId: query.dataId, groupName: query.groupName });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = `configs-${namespace || 'public'}.zip`; link.click();
+      URL.revokeObjectURL(url);
+      Message.success('配置导出成功');
+    } catch (error) { showError(error); }
+  }
+
   async function importConfig(values: { groupName: string; overwrite?: boolean }) {
     if (!importFile) { Message.warning('请选择配置文件'); return; }
     setImportBusy(true);
@@ -134,6 +145,7 @@ export default function Configs() {
         <Space><input ref={fileInput} type="file" hidden accept=".yaml,.yml,.json,.properties,.xml,.html,.toml,.txt" onChange={(event) => {
           setImportFile(event.target.files?.[0] || null); event.currentTarget.value = '';
         }} /><Button icon={<IconUpload />} onClick={() => { importForm.resetFields(); setImportFile(null); setImportOpen(true); }}>导入配置</Button>
+          <Button icon={<IconDownload />} onClick={exportConfigs}>导出配置</Button>
           <Button icon={<IconRefresh />} loading={resource.loading} onClick={resource.reload}>刷新</Button></Space></div>
       <RequestError error={resource.error} retry={resource.reload} />
       <Table tableLayoutFixed rowKey={(row) => row.groupName + '/' + row.dataId} loading={resource.loading || opening} data={resource.data?.pageItems || []}

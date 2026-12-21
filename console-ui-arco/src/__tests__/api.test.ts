@@ -122,6 +122,18 @@ describe('Nacos console HTTP contract', () => {
     expect(body.get('newPassword')).toBe('new-password');
     expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer test-token');
   });
+  it('exports configs with namespace and search filters', async () => {
+    live();
+    vi.mocked(fetch).mockResolvedValue(new Response(new Uint8Array([80, 75, 3, 4]), {
+      headers: { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename=configs.zip' },
+    }));
+    const blob = await api.exportConfigs({ namespaceId: 'dev', dataId: 'application.yaml', groupName: 'DEFAULT_GROUP' });
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([80, 75, 3, 4]));
+    const query = new URL(String(vi.mocked(fetch).mock.calls[0][0])).searchParams;
+    expect(query.get('namespaceId')).toBe('dev');
+    expect(query.get('dataId')).toBe('application.yaml');
+    expect(query.get('groupName')).toBe('DEFAULT_GROUP');
+  });
   it('sends both token headers and safely encodes namespace IDs, Data IDs and groupName', async () => {
     live();
     await api.config({ namespaceId: 'id +/中文', dataId: 'a+b.yaml', groupName: 'GROUP & ONE' });
