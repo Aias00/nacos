@@ -104,8 +104,7 @@ class ConfigQueryChainServiceTest {
         persisted.setType("yaml");
         ConfigInfoPersistService persistService = mock(ConfigInfoPersistService.class);
         when(persistService.findConfigInfo(request.getDataId(), request.getGroup(),
-            request.getTenant()))
-            .thenReturn(persisted);
+            request.getTenant())).thenReturn(persisted);
         ConfigQueryChainService service = createServiceWithHandler(persistService, notFound, found);
         try (MockedStatic<ConfigCacheService> cacheService =
             Mockito.mockStatic(ConfigCacheService.class)) {
@@ -116,6 +115,20 @@ class ConfigQueryChainServiceTest {
             assertSame(found, service.handle(request));
             verify(persistService).findConfigInfo("application.yaml", "DEFAULT_GROUP", "damp");
         }
+    }
+    
+    @Test
+    void testCacheMissKeepsNotFoundWhenPersistenceLookupFails() throws Exception {
+        ConfigQueryChainResponse notFound = new ConfigQueryChainResponse();
+        notFound.setStatus(ConfigQueryChainResponse.ConfigQueryStatus.CONFIG_NOT_FOUND);
+        ConfigQueryChainRequest request = new ConfigQueryChainRequest();
+        ConfigInfoPersistService persistService = mock(ConfigInfoPersistService.class);
+        when(persistService.findConfigInfo(request.getDataId(), request.getGroup(),
+            request.getTenant()))
+            .thenThrow(new IllegalStateException("database unavailable"));
+        ConfigQueryChainService service = createServiceWithHandler(persistService, notFound, null);
+        
+        assertSame(notFound, service.handle(request));
     }
     
     @Test
